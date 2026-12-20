@@ -390,6 +390,16 @@
   .trips-grid {
     min-width: 0;
   }
+    .dashboard-grid-2 {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    width: 100%;
+  }
+
+  .dashboard-grid-2 > * {
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
