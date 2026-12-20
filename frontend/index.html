@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tripmate — Smart Group Expense Splitter</title>
+    <meta
+      name="description"
+      content="Full-stack group travel expense manager with exact paisa math, itemized GST restaurant bills, minimum-transfer settlements, and UPI payment helpers."
+    />
+    <meta property="og:title" content="Tripmate — Smart Group Expense Splitter" />
+    <meta
+      property="og:description"
+      content="Split group trip expenses down to the last paisa with itemized GST restaurant bills, minimum-transfer settlements, and UPI QR codes."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/dashboard.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+  </head>
+  <body>
+    <!-- Global Toast Notification Container -->
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- =========================================================
+         A. PUBLIC SITE SHELL (Dedicated Routed Pages)
+         ========================================================= -->
+    <div id="public-shell" class="public-shell">
+      <header id="public-header" class="landing-topbar">
+        <a href="/" class="brand-wordmark" data-route="/">
+          <svg class="brand-emblem" width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect width="24" height="24" rx="6" fill="#174C3C"></rect>
+            <path d="M5 17L10.5 7L14.5 13.5L17 10.5L19.5 17H5Z" fill="#F4D58D"></path>
+            <circle cx="17.5" cy="7.5" r="2" fill="#F58B45"></circle>
+          </svg>
+          <span>Tripmate</span>
+        </a>
+
+        <nav class="landing-nav" aria-label="Primary navigation">
+          <a href="/" data-route="/" class="active">Home</a>
+          <a href="/dashboard" data-route="/dashboard" class="authed-only-nav hidden">Dashboard</a>
+          <a href="/trips" data-route="/trips" class="authed-only-nav hidden">Trips</a>
+        </nav>
+
+        <div class="landing-topbar-actions">
+          <button
+            type="button"
+            class="notif-btn authed-only-nav hidden"
+            data-action="open-notifications"
+            aria-label="Notifications"
+            title="Notifications"
+          >
+            <i data-lucide="bell"></i>
+            <span class="notif-badge hidden">0</span>
+          </button>
+          <button
+            type="button"
+            class="theme-icon-btn"
+            data-action="toggle-theme"
+            aria-label="Toggle Dark Mode"
+            aria-pressed="false"
+            title="Switch to Dark Mode"
+          >
+            <i data-lucide="moon"></i>
+          </button>
+          <a href="/account" data-route="/account" class="header-account-btn" id="header-account-link">
+            <i data-lucide="user-circle-2"></i>
+            <span id="header-account-label">Account</span>
+          </a>
+          <button
+            type="button"
+            id="public-mobile-toggle"
+            class="icon-btn mobile-only"
+            aria-label="Toggle navigation menu"
+            aria-expanded="false"
+          >
+            <i data-lucide="menu"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mobile public navigation drawer -->
+      <nav id="public-mobile-nav" class="public-mobile-nav hidden" aria-label="Mobile navigation">
+        <a href="/" data-route="/">Home</a>
+        <a href="/dashboard" data-route="/dashboard" class="authed-only-nav hidden">Dashboard</a>
+        <a href="/trips" data-route="/trips" class="authed-only-nav hidden">Trips</a>
+        <a href="/account" data-route="/account">Account</a>
+      </nav>
+
+      <!-- Non-intrusive DB status notice if Atlas unreachable on public pages -->
+      <div id="public-db-notice" class="public-db-notice hidden" role="status">
+        <i data-lucide="alert-circle"></i>
+        <span id="public-db-notice-text"></span>
+      </div>
+
+      <main class="public-main">
+        <!-- 1. HOME PAGE (/) — Hero + 3-Image Slideshow + Quick Route Directory -->
+        <section id="page-home" class="public-page">
+          <div class="hero-section">
+            <div class="hero-copy">
+              <p class="hero-kicker">Group Travel Finance · Built for Indian Road Trips</p>
+              <h1 class="hero-headline">Split group trip expenses down to the last paisa.</h1>
+              <p class="hero-subtitle">
+                Track shared cabs, roadside momos, and itemized GST restaurant bills without
+                spreadsheets. Tripmate calculates exact shares in integer paise and minimizes
+                repayment transfers across your whole group.
+              </p>
+
+              <div class="hero-cta-row">
+                <button type="button" class="btn btn-primary btn-lg" data-action="landing-create-trip">
+                  <i data-lucide="plus-circle"></i>
+                  <span>Create a Trip</span>
+                </button>
+                <button
+                  type="button"
+                  id="hero-join-trip-btn"
+                  class="btn btn-secondary btn-lg"
+                  data-action="hero-join-trip"
+                  aria-expanded="false"
+                  aria-controls="landing-join-form"
+                >
+                  <i data-lucide="key-round"></i>
+                  <span>Join a Trip</span>
+                </button>
+              </div>
+
+              <form id="landing-join-form" class="join-code-bar hidden" novalidate>
+                <label for="landing-trip-code" class="sr-only">Enter trip sharing code</label>
+                <input
+                  id="landing-trip-code"
+                  type="text"
+                  placeholder="Enter trip code, e.g. TM-7K4P2M"
+                  maxlength="20"
+                  autocomplete="off"
+                />
+                <button type="submit" class="btn btn-outline btn-sm">Open Trip</button>
+                <button
+                  type="button"
+                  id="landing-join-close"
+                  class="join-code-close-btn"
+                  aria-label="Hide trip code input"
+                  title="Hide"
+                >
+                  <i data-lucide="x"></i>
+                </button>
+              </form>
+            </div>
+
+            <!-- 3-Image Homepage Slideshow / Carousel -->
+            <div class="hero-media">
+              <div
+                id="hero-carousel"
+                class="hero-carousel"
+                role="region"
+                aria-roledescription="carousel"
+                aria-label="Trip highlights gallery"
+              >
+                <div class="carousel-track">
+                  <figure class="carousel-slide active" data-slide-index="0">
+                    <img
+                      src="/assets/images/hero_arunachal_roadtrip_1797339319964.jpg"
+                      alt="Winding mountain highway through misty pine valleys in Tawang, Arunachal Pradesh at golden hour"
+                      referrerpolicy="no-referrer"
+                    />
+                    <figcaption class="hero-image-scrim">
+                      <span class="scrim-title">Tawang &amp; Bomdila Circuit</span>
+                      <span class="scrim-meta">4 travellers · 3 shared bills · ₹2,410 reconciled in 3 transfers</span>
+                    </figcaption>
+                  </figure>
+
+                  <figure class="carousel-slide" data-slide-index="1">
+                    <img
+                      src="/assets/images/slide_friends_roadtrip_1797614203369.jpg"
+                      alt="Four young friends standing beside a white SUV on a scenic Himalayan mountain pass road trip"
+                      referrerpolicy="no-referrer"
+                    />
+                    <figcaption class="hero-image-scrim">
+                      <span class="scrim-title">Shared Transport, Effortless Splits</span>
+                      <span class="scrim-meta">Divide Sumo cabs, fuel, and permits across only the friends who rode</span>
+                    </figcaption>
+                  </figure>
+
+                  <figure class="carousel-slide" data-slide-index="2">
+                    <img
+                      src="/assets/images/slide_mountain_camp_lakes_1797614204161.jpg"
+                      alt="Turquoise alpine lake in Tawang framed by Himalayan mountains and colorful prayer flags"
+                      referrerpolicy="no-referrer"
+                    />
+                    <figcaption class="hero-image-scrim">
+                      <span class="scrim-title">Travel Together, Settle Cleanly</span>
+                      <span class="scrim-meta">Exact paisa balances, partial repayments, and ready-to-scan UPI QR codes</span>
+                    </figcaption>
+                  </figure>
+                </div>
+
+                <button
+                  type="button"
+                  id="carousel-prev"
+                  class="carousel-btn carousel-btn-prev"
+                  aria-label="Previous slide"
+                >
+                  <i data-lucide="chevron-left"></i>
+                </button>
+                <button
+                  type="button"
+                  id="carousel-next"
+                  class="carousel-btn carousel-btn-next"
+                  aria-label="Next slide"
+                >
+                  <i data-lucide="chevron-right"></i>
+                </button>
+
+                <div class="carousel-dots" role="tablist" aria-label="Choose slide">
+                  <button
+                    type="button"
+                    class="carousel-dot active"
+                    data-slide-to="0"
+                    role="tab"
+                    aria-selected="true"
+                    aria-label="Slide 1: Tawang & Bomdila Circuit"
+                  ></button>
+                  <button
+                    type="button"
+                    class="carousel-dot"
+                    data-slide-to="1"
+                    role="tab"
+                    aria-selected="false"
+                    aria-label="Slide 2: Shared Transport"
+                  ></button>
+                  <button
+                    type="button"
+                    class="carousel-dot"
+                    data-slide-to="2"
+                    role="tab"
+                    aria-selected="false"
+                    aria-label="Slide 3: Travel Together"
+                  ></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- What You Can Do with TripMate -->
+          <div id="features" class="home-features-section" aria-labelledby="home-features-heading">
+            <div class="home-features-header">
+              <p class="section-kicker">What You Can Do with TripMate</p>
+              <h2 id="home-features-heading" class="home-features-title">
+                Everything Your Group Trip Needs, in One Place.
+              </h2>
+            </div>
+
+            <div class="home-features-grid">
+              <article id="feature-tracking" class="home-feature-card">
+                <span class="home-feature-icon icon-forest" aria-hidden="true">
+                  <i data-lucide="receipt"></i>
+                </span>
+                <h3>Shared Expense Tracking</h3>
+                <p>Record trip expenses, track who paid and see how much everyone owes.</p>
+              </article>
+
+              <article id="feature-splitting" class="home-feature-card">
+                <span class="home-feature-icon icon-tangerine" aria-hidden="true">
+                  <i data-lucide="split"></i>
+                </span>
+                <h3>Flexible Expense Splitting</h3>
+                <p>Split bills equally or among selected participants, depending on who actually participated.</p>
+              </article>
+
+              <article id="feature-gst" class="home-feature-card">
+                <span class="home-feature-icon icon-forest" aria-hidden="true">
+                  <i data-lucide="utensils"></i>
+                </span>
+                <h3>Itemized Bills and GST</h3>
+                <p>Add individual food items, assign them to specific participants and calculate applicable GST accurately.</p>
+              </article>
+
+              <article id="feature-settlements" class="home-feature-card">
+                <span class="home-feature-icon icon-tangerine" aria-hidden="true">
+                  <i data-lucide="arrow-left-right"></i>
+                </span>
+                <h3>Smart Settlements</h3>
+                <p>Automatically calculate balances and simplify repayments using the minimum-transfer approach. Allow users to track payments and settlements.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. DEDICATED TRIPS PAGE (/trips) -->
+        <section id="page-trips" class="public-page hidden">
+          <div id="page-trips-content"></div>
+        </section>
+
+        <!-- 6. UNIFIED ACCOUNT PAGE (/account — Login/Sign Up Tabs + Profile Settings) -->
+        <section id="page-account" class="public-page hidden" aria-label="Tripmate Account">
+          <!-- Logged-Out: Unified Login / Sign Up Split Card -->
+          <div id="account-auth-panel" class="auth-split-card" style="margin:0 auto;">
+            <div class="auth-visual-panel">
+              <img
+                src="/assets/images/auth_travel_journal_1797614204712.jpg"
+                alt="Misty evergreen Himalayan valley road at dusk"
+                referrerpolicy="no-referrer"
+              />
+              <div class="auth-visual-overlay">
+                <p class="auth-visual-kicker">Your Road Trip Ledger</p>
+                <h2>Good trips deserve zero money awkwardness.</h2>
+                <p class="auth-visual-text">
+                  Track every shared cab, itemized GST restaurant bill, timeline memory, and settlement — synced privately to your account.
+                </p>
+                <div class="auth-visual-facts">
+                  <div>
+                    <i data-lucide="shield-check"></i>
+                    <span>Encrypted bcrypt passwords &amp; HTTP-only sessions</span>
+                  </div>
+                  <div>
+                    <i data-lucide="clock"></i>
+                    <span>Interactive trip timeline &amp; recent activity feed</span>
+                  </div>
+                  <div>
+                    <i data-lucide="arrow-left-right"></i>
+                    <span>Minimum-transfer settlements &amp; friendly reminders</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="auth-form-panel">
+              <div class="auth-tabs-bar" role="tablist" aria-label="Authentication mode">
+                <button type="button" class="auth-tab-btn active" id="tab-login-btn" data-auth-tab="login" role="tab" aria-selected="true">
+                  Log In
+                </button>
+                <button type="button" class="auth-tab-btn" id="tab-signup-btn" data-auth-tab="signup" role="tab" aria-selected="false">
+                  Sign Up
+                </button>
+              </div>
+
+              <!-- Log In Pane -->
+              <div id="auth-pane-login">
+                <div class="auth-form-header">
+                  <p class="section-kicker">Welcome Back</p>
+                  <h1>Log in to your trips</h1>
+                  <p>Enter your email and password to manage your trips and settlements.</p>
+                </div>
+
+                <div id="login-error-box" class="auth-error-box hidden" role="alert"></div>
+
+                <form id="login-form" class="auth-form" novalidate>
+                  <div class="form-field">
+                    <label class="form-label" for="login-email">Email Address</label>
+                    <div class="input-with-icon">
+                      <i data-lucide="mail" class="input-lead-icon"></i>
+                      <input
+                        id="login-email"
+                        class="form-input"
+                        type="email"
+                        required
+                        maxlength="160"
+                        placeholder="you@example.com"
+                        autocomplete="email"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="form-field">
+                    <label class="form-label" for="login-password">Password</label>
+                    <div class="input-with-icon">
+                      <i data-lucide="lock" class="input-lead-icon"></i>
+                      <input
+                        id="login-password"
+                        class="form-input has-toggle"
+                        type="password"
+                        required
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                      />
+                      <button
+                        type="button"
+                        class="password-toggle-btn"
+                        data-toggle-password="login-password"
+                        aria-label="Show password"
+                        aria-pressed="false"
+                      >
+                        <i data-lucide="eye"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <button type="submit" id="login-submit-btn" class="btn btn-primary btn-lg auth-submit-btn">
+                    <span>Sign In</span>
+                    <i data-lucide="arrow-right"></i>
+                  </button>
+                </form>
+              </div>
+
+              <!-- Sign Up Pane -->
+              <div id="auth-pane-signup" class="hidden">
+                <div class="auth-form-header">
+                  <p class="section-kicker">Start Your Next Adventure</p>
+                  <h1>Create your account</h1>
+                  <p>Save trips, invite friends, and keep every rupee crystal clear.</p>
+                </div>
+
+                <div id="signup-error-box" class="auth-error-box hidden" role="alert"></div>
+
+                <form id="signup-form" class="auth-form" novalidate>
+                  <div class="form-field">
+                    <label class="form-label" for="signup-name">Full Name</label>
+                    <div class="input-with-icon">
+                      <i data-lucide="user" class="input-lead-icon"></i>
+                      <input
+                        id="signup-name"
+                        class="form-input"
+                        type="text"
+                        required
+                        maxlength="80"
+                        placeholder="e.g. Aarav Sharma"
+                        autocomplete="name"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="form-field">
+                    <label class="form-label" for="signup-email">Email Address</label>
+                    <div class="input-with-icon">
+                      <i data-lucide="mail" class="input-lead-icon"></i>
+                      <input
+                        id="signup-email"
+                        class="form-input"
+                        type="email"
+                        required
+                        maxlength="160"
+                        placeholder="you@example.com"
+                        autocomplete="email"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="form-field">
+                    <label class="form-label" for="signup-password">Password</label>
+                    <div class="input-with-icon">
+                      <i data-lucide="lock" class="input-lead-icon"></i>
+                      <input
+                        id="signup-password"
+                        class="form-input has-toggle"
+                        type="password"
+                        required
+                        minlength="6"
+                        placeholder="At least 6 characters"
+                        autocomplete="new-password"
+                      />
+                      <button
+                        type="button"
+                        class="password-toggle-btn"
+                        data-toggle-password="signup-password"
+                        aria-label="Show password"
+                        aria-pressed="false"
+                      >
+                        <i data-lucide="eye"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="form-field">
+                    <label class="form-label" for="signup-confirm-password">Confirm Password</label>
+                    <div class="input-with-icon">
+                      <i data-lucide="check-circle-2" class="input-lead-icon"></i>
+                      <input
+                        id="signup-confirm-password"
+                        class="form-input has-toggle"
+                        type="password"
+                        required
+                        minlength="6"
+                        placeholder="Re-enter your password"
+                        autocomplete="new-password"
+                      />
+                      <button
+                        type="button"
+                        class="password-toggle-btn"
+                        data-toggle-password="signup-confirm-password"
+                        aria-label="Show confirm password"
+                        aria-pressed="false"
+                      >
+                        <i data-lucide="eye"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <button type="submit" id="signup-submit-btn" class="btn btn-primary btn-lg auth-submit-btn">
+                    <span>Create Account</span>
+                    <i data-lucide="arrow-right"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Logged-In: Profile & Settings Panel -->
+          <div id="account-profile-panel" class="profile-container hidden">
+            <div class="profile-header-card">
+              <div class="profile-identity">
+                <div id="profile-avatar" class="profile-avatar">TM</div>
+                <div>
+                  <h1 id="profile-display-name" class="profile-name">Traveller</h1>
+                  <p id="profile-display-email" class="profile-email">you@example.com</p>
+                </div>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <a href="/dashboard" data-route="/dashboard" class="btn btn-primary">
+                  <i data-lucide="layout-dashboard"></i>
+                  <span>Dashboard</span>
+                </a>
+                <a href="/trips" data-route="/trips" class="btn btn-secondary">
+                  <i data-lucide="compass"></i>
+                  <span>My Trips</span>
+                </a>
+                <button type="button" class="btn btn-danger-outline" data-action="sign-out">
+                  <i data-lucide="log-out"></i>
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="account-id-box">
+              <div class="account-id-meta">
+                <span class="account-id-label">Your Unique Account ID</span>
+                <span id="profile-account-id" class="account-id-value">USR-XXXXXX</span>
+                <span class="text-muted" style="font-size:12px;">Share this ID with friends so they can invite you to trips (different from a Trip Code).</span>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" data-action="copy-account-id">
+                <i data-lucide="copy"></i>
+                <span>Copy Account ID</span>
+              </button>
+            </div>
+
+            <div class="profile-settings-grid">
+              <div class="panel-card">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Profile &amp; UPI Details</h2>
+                    <p class="panel-subtitle">Your UPI ID automatically syncs to every trip you participate in.</p>
+                  </div>
+                </div>
+                <form id="profile-update-form" class="auth-form" novalidate>
+                  <div class="form-field">
+                    <label class="form-label" for="profile-name-input">Full Name</label>
+                    <input id="profile-name-input" class="form-input" type="text" required maxlength="80" />
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label" for="profile-upi-input">UPI ID (for receiving trip settlements)</label>
+                    <input id="profile-upi-input" class="form-input mono-figure" type="text" maxlength="100" placeholder="e.g. yourname@okaxis" />
+                  </div>
+                  <div>
+                    <button type="submit" id="profile-save-btn" class="btn btn-primary">
+                      Save Profile Changes
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="panel-card">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Appearance</h2>
+                    <p class="panel-subtitle">Saved automatically to your account</p>
+                  </div>
+                </div>
+                <div class="theme-choice-row">
+                  <div>
+                    <div style="font-weight:600;font-size:14px;">Color Theme</div>
+                    <div class="text-muted" style="font-size:12px;">Switch between Light and Dark mode</div>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn btn-outline btn-sm"
+                    data-action="toggle-theme"
+                    aria-pressed="false"
+                  >
+                    <i data-lucide="moon"></i>
+                    <span class="theme-toggle-label">Dark Mode</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="account-invitations-panel" class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Trip Invitations</h2>
+                  <p class="panel-subtitle">Accept or decline invitations sent to your Account ID</p>
+                </div>
+                <span id="account-pending-invite-count" class="invite-status-text invite-status-pending hidden"></span>
+              </div>
+              <div id="account-invitations-list"></div>
+            </div>
+          </div>
+        </section>
+        <!-- 7. FAQ PAGE (/faq) -->
+        <section id="page-faq" class="public-page hidden" aria-label="Frequently Asked Questions">
+          <div id="page-faq-content"></div>
+        </section>
+
+        <!-- 8. FEEDBACK PAGE (/feedback) -->
+        <section id="page-feedback" class="public-page hidden" aria-label="Share Feedback">
+          <div id="page-feedback-content"></div>
+        </section>
+
+        <!-- 9. PRIVACY POLICY (/privacy) -->
+        <section id="page-privacy" class="public-page hidden" aria-label="Privacy Policy">
+          <div id="page-privacy-content"></div>
+        </section>
+
+        <!-- 10. TERMS OF SERVICE (/terms) -->
+        <section id="page-terms" class="public-page hidden" aria-label="Terms of Service">
+          <div id="page-terms-content"></div>
+        </section>
+      </main>
+
+      <footer class="landing-footer">
+        <div class="footer-grid">
+          <div class="footer-brand-col">
+            <a href="/" class="brand-wordmark footer-logo" data-route="/">
+              <svg class="brand-emblem" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect width="24" height="24" rx="6" fill="#174C3C"></rect>
+                <path d="M5 17L10.5 7L14.5 13.5L17 10.5L19.5 17H5Z" fill="#F4D58D"></path>
+                <circle cx="17.5" cy="7.5" r="2" fill="#F58B45"></circle>
+              </svg>
+              <span>TripMate</span>
+            </a>
+            <p class="footer-tagline">Travel together. Settle cleanly.</p>
+          </div>
+
+          <div class="footer-nav-col">
+            <h3 class="footer-col-heading">Quick Links</h3>
+            <ul class="footer-col-list">
+              <li><a href="/" data-route="/">Home</a></li>
+              <li><a href="/account" data-route="/account">Account</a></li>
+              <li>
+                <button type="button" class="footer-link-btn" data-action="landing-create-trip">
+                  Create a Trip
+                </button>
+              </li>
+              <li>
+                <button type="button" class="footer-link-btn" data-action="hero-join-trip">
+                  Join a Trip
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <div class="footer-nav-col">
+            <h3 class="footer-col-heading">Support</h3>
+            <ul class="footer-col-list">
+              <li><a href="/faq" data-route="/faq">FAQ</a></li>
+              <li><a href="/feedback" data-route="/feedback">Feedback</a></li>
+              <li><a href="/privacy" data-route="/privacy">Privacy Policy</a></li>
+              <li><a href="/terms" data-route="/terms">Terms of Service</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <p>&copy; 2026 TripMate. All rights reserved.</p>
+        </div>
+      </footer>
+    </div>
+
+    <!-- =========================================================
+         C. MAIN DASHBOARD (/dashboard) & INDIVIDUAL TRIP WORKSPACE (/trips/:id)
+         ========================================================= -->
+    <div id="workspace-view" class="workspace-shell hidden">
+      <!-- Forest Green Sidebar -->
+      <aside id="workspace-sidebar" class="sidebar" aria-label="Trip workspace navigation">
+        <div class="sidebar-top">
+          <div class="sidebar-brand-row">
+            <a href="/" class="sidebar-brand-btn" data-route="/" title="Back to Home Page">
+              <svg class="brand-emblem" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect width="24" height="24" rx="6" fill="#26745B"></rect>
+                <path d="M5 17L10.5 7L14.5 13.5L17 10.5L19.5 17H5Z" fill="#F4D58D"></path>
+                <circle cx="17.5" cy="7.5" r="2" fill="#F58B45"></circle>
+              </svg>
+              <span>Tripmate</span>
+            </a>
+            <button
+              type="button"
+              id="mobile-sidebar-close"
+              class="icon-btn mobile-only"
+              aria-label="Close menu"
+            >
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+
+          <div class="sidebar-trip-switcher">
+            <label for="active-trip-select" class="sidebar-field-label">Active Trip</label>
+            <select id="active-trip-select" class="sidebar-select"></select>
+          </div>
+
+          <nav class="sidebar-nav" aria-label="Trip sections">
+            <button type="button" class="nav-item active" data-nav="dashboard">
+              <i data-lucide="layout-dashboard"></i>
+              <span>Dashboard</span>
+            </button>
+            <button type="button" class="nav-item" data-nav="timeline">
+              <i data-lucide="clock"></i>
+              <span>Timeline</span>
+            </button>
+            <button type="button" class="nav-item" data-nav="expenses">
+              <i data-lucide="receipt"></i>
+              <span>Expenses</span>
+            </button>
+            <button type="button" class="nav-item" data-nav="itemized">
+              <i data-lucide="utensils"></i>
+              <span>Itemized GST</span>
+            </button>
+            <button type="button" class="nav-item" data-nav="settlements">
+              <i data-lucide="arrow-left-right"></i>
+              <span>Settlements</span>
+            </button>
+            <button type="button" class="nav-item" data-nav="analytics">
+              <i data-lucide="bar-chart-3"></i>
+              <span>Analytics</span>
+            </button>
+            <button type="button" class="nav-item" data-nav="people">
+              <i data-lucide="users"></i>
+              <span>People &amp; Settings</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="sidebar-footer">
+          <div id="sidebar-user-card" class="sidebar-user-card hidden">
+            <span id="sidebar-user-name" class="sidebar-user-name"></span>
+            <span id="sidebar-user-email" class="sidebar-user-email"></span>
+          </div>
+          <button type="button" class="sidebar-action-btn" data-action="open-create-trip-modal">
+            <i data-lucide="plus"></i>
+            <span>New Trip</span>
+          </button>
+          <a href="/trips" data-route="/trips" class="sidebar-ghost-btn">
+            <i data-lucide="arrow-left"></i>
+            <span>All Trips</span>
+          </a>
+          <button type="button" class="sidebar-ghost-btn" data-action="toggle-theme" aria-pressed="false">
+            <i data-lucide="moon"></i>
+            <span class="theme-toggle-label">Dark Mode</span>
+          </button>
+          <a href="/account" data-route="/account" class="sidebar-ghost-btn">
+            <i data-lucide="user-circle-2"></i>
+            <span>Account</span>
+          </a>
+        </div>
+      </aside>
+
+      <!-- Mobile Drawer Backdrop -->
+      <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+      <!-- Main Workspace Area -->
+      <div class="workspace-main">
+        <!-- Workspace Top Bar -->
+        <header class="workspace-topbar">
+          <div class="topbar-left">
+            <button
+              type="button"
+              id="mobile-menu-toggle"
+              class="icon-btn mobile-only"
+              aria-label="Open navigation menu"
+            >
+              <i data-lucide="menu"></i>
+            </button>
+            <div class="topbar-trip-meta">
+              <h1 id="topbar-trip-title" class="topbar-title">Select or Create a Trip</h1>
+              <p id="topbar-trip-subtitle" class="topbar-subtitle">
+                Loading trip details...
+              </p>
+            </div>
+          </div>
+
+          <div class="topbar-actions">
+            <a
+              href="/dashboard"
+              data-route="/dashboard"
+              id="topbar-dashboard-link"
+              class="btn btn-outline"
+              title="Overall Dashboard across all trips"
+            >
+              <i data-lucide="layout-dashboard"></i>
+              <span>Dashboard</span>
+            </a>
+            <a
+              href="/trips"
+              data-route="/trips"
+              id="topbar-trips-link"
+              class="btn btn-outline"
+              title="View all your individual trips"
+            >
+              <i data-lucide="compass"></i>
+              <span>Trips</span>
+            </a>
+            <button
+              type="button"
+              class="notif-btn authed-only-nav hidden"
+              data-action="open-notifications"
+              aria-label="Notifications"
+              title="Notifications"
+            >
+              <i data-lucide="bell"></i>
+              <span class="notif-badge hidden">0</span>
+            </button>
+            <button
+              type="button"
+              class="theme-icon-btn"
+              data-action="toggle-theme"
+              aria-label="Toggle Dark Mode"
+              aria-pressed="false"
+              title="Switch to Dark Mode"
+            >
+              <i data-lucide="moon"></i>
+            </button>
+            <button
+              type="button"
+              id="copy-trip-code-btn"
+              class="btn btn-outline hidden"
+              data-action="copy-trip-code"
+              title="Copy trip sharing code"
+            >
+              <i data-lucide="copy"></i>
+              <span id="topbar-trip-code-text" class="mono-figure"></span>
+            </button>
+            <button
+              type="button"
+              id="topbar-add-expense-btn"
+              class="btn btn-primary"
+              data-action="open-add-expense-modal"
+            >
+              <i data-lucide="plus"></i>
+              <span>Add Expense</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Database Connection Banner (visible when MongoDB Atlas is unreachable) -->
+        <div id="db-alert-banner" class="db-alert-banner hidden" role="alert">
+          <div class="db-alert-content">
+            <i data-lucide="database-zap"></i>
+            <div>
+              <strong>MongoDB Atlas is not connected.</strong>
+              <span id="db-alert-message">
+                Set <code>MONGODB_URI</code> in your environment secrets and check Atlas Network Access to persist trips, expenses, and settlements.
+              </span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" data-action="retry-db-health">
+            Retry Connection
+          </button>
+        </div>
+
+        <!-- Dynamic View Container -->
+        <main class="workspace-content">
+          <section id="view-dashboard" class="app-view"></section>
+          <section id="view-timeline" class="app-view hidden"></section>
+          <section id="view-expenses" class="app-view hidden"></section>
+          <section id="view-itemized" class="app-view hidden"></section>
+          <section id="view-settlements" class="app-view hidden"></section>
+          <section id="view-analytics" class="app-view hidden"></section>
+          <section id="view-people" class="app-view hidden"></section>
+        </main>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         D. SEPARATE ADMIN SHELL (/admin — Zero links from user UI)
+         ========================================================= -->
+    <div id="admin-shell" class="admin-shell hidden">
+      <div id="admin-shell-content"></div>
+    </div>
+
+    <!-- =========================================================
+         MODALS
+         ========================================================= -->
+    <div id="modal-root" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="modal-title" class="modal-title">Modal</h2>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close dialog">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Vendor Libraries (served locally from Express) -->
+    <script src="/vendor/chart.js/chart.umd.min.js"></script>
+    <script src="/vendor/lucide/lucide.min.js"></script>
+
+    <!-- Modular Application Scripts -->
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>

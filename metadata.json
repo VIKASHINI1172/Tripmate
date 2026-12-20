@@ -1,0 +1,6 @@
+{
+  "name": "Tripmate — Smart Group Expense Splitter",
+  "description": "Full-stack group travel expense manager with exact paisa math, itemized GST restaurant bills, minimum-transfer settlements, and UPI payment helpers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
